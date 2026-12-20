@@ -2837,6 +2837,25 @@ function ljVerPDF(){
   }
 }
 
+// Acorta el link del PDF (is.gd). Si falla o tarda, usa el link de Drive sin el "?usp=drivesdk".
+async function ljAcortarLink(url){
+  const limpio = String(url||'').replace(/\?usp=drivesdk$/,'');
+  try{
+    if(window._ljCortos && window._ljCortos[limpio]) return window._ljCortos[limpio];
+    const ctl = new AbortController();
+    const t = setTimeout(()=>ctl.abort(), 4000);
+    const r = await fetch('https://is.gd/create.php?format=json&url='+encodeURIComponent(limpio), {signal: ctl.signal});
+    clearTimeout(t);
+    const j = await r.json();
+    if(j && j.shorturl){
+      window._ljCortos = window._ljCortos || {};
+      window._ljCortos[limpio] = j.shorturl;
+      return j.shorturl;
+    }
+  }catch(e){}
+  return limpio;
+}
+
 // Compartir PDF por WhatsApp: manda el link del reporte (Drive) al número del cliente.
 async function ljCompartirPDFWhatsapp(){
   const v=ljDb.visits.find(x=>String(x.id)===String(ljCurrentVisitId));
@@ -2847,7 +2866,9 @@ async function ljCompartirPDFWhatsapp(){
     try{ await ljPdfPromise; }catch(e){}
   }
   if(!v.link_reporte){ showToast('⚠️ El PDF aún no está en Drive. Espera unos segundos e inténtalo de nuevo.'); return; }
-  const mensaje = `Hola ${c.nombre}! Aquí está el reporte de tu servicio de *Llama a Jhon* 📄\n${v.link_reporte}`;
+  showToast('Preparando mensaje...');
+  const linkCorto = await ljAcortarLink(v.link_reporte);
+  const mensaje = `Hola ${c.nombre}! Aquí está el reporte de tu servicio de\n*Llama a Jhon* 🔧\n\n📄 Reporte PDF (toca para abrir):\n${linkCorto}`;
   const numero = ljPhoneToWhatsapp(c.telefono);
   ljAbrirWhatsapp((numero ? `https://wa.me/${numero}` : `https://wa.me/`) + `?text=${encodeURIComponent(mensaje)}`);
 }
