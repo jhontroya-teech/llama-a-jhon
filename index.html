@@ -2868,7 +2868,7 @@ async function ljCompartirPDFWhatsapp(){
   if(!v.link_reporte){ showToast('⚠️ El PDF aún no está en Drive. Espera unos segundos e inténtalo de nuevo.'); return; }
   showToast('Preparando mensaje...');
   const linkCorto = await ljAcortarLink(v.link_reporte);
-  const mensaje = `Hola ${c.nombre}! Aquí está el reporte de tu servicio de\n*Llama a Jhon* 🔧\n\n📄 Reporte PDF (toca para abrir):\n${linkCorto}`;
+  const mensaje = `Hola ${c.nombre}! Aquí está el reporte de tu servicio de\n*Llama a Jhon*\n\nReporte PDF (toca para abrir):\n${linkCorto}`;
   const numero = ljPhoneToWhatsapp(c.telefono);
   ljAbrirWhatsapp((numero ? `https://wa.me/${numero}` : `https://wa.me/`) + `?text=${encodeURIComponent(mensaje)}`);
 }
