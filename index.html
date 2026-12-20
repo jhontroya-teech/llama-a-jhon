@@ -366,6 +366,35 @@ body.dark #app-jhon .fin-tipo-btn.activo-gasto{background:#2a1414;border-color:#
 .lj-loc-btn.sec{background:#fff;border-color:#d5ddd9;color:#333;}
 .lj-loc-btn:disabled{opacity:.6;}
 .lj-loc-hint{font-size:12px;color:#0a6e4a;margin:-4px 0 10px;display:none;}
+/* ── DISEÑO 3: lista con filtros + menú inferior ── */
+#lj-screen-home .lj-header-agenda-btn,#lj-screen-home .lj-header-agenda-icon,#lj-screen-home #lj-config-btn{display:none;}
+#lj-screen-home .lj-panel-card h2,#lj-screen-home .lj-hint,#lj-screen-home .lj-stats-row,#lj-screen-home .lj-table-head{display:none;}
+#lj-screen-home .fab{bottom:5.4rem;}
+.lj-filtros{display:flex;gap:6px;overflow-x:auto;margin:2px 0 8px;padding-bottom:2px;-webkit-overflow-scrolling:touch;}
+.lj-filtros::-webkit-scrollbar{display:none;}
+.lj-chip-f{flex-shrink:0;padding:7px 13px;border:1px solid #d5ddd9;border-radius:20px;font-size:13px;background:#fff;color:#333;cursor:pointer;font-family:inherit;margin:0;width:auto;}
+.lj-chip-f.on{background:#E7F8EE;border-color:#34C38F;color:#0a6e4a;font-weight:700;}
+.lj-lista-row{display:flex;align-items:center;gap:10px;padding:12px 4px;border-bottom:1px solid #f3f3f3;cursor:pointer;}
+.lj-lista-row:active{background:#f7fdf9;}
+.lj-lista-main{flex:1;min-width:0;}
+.lj-lista-main .nombre{font-weight:700;font-size:14px;color:#1a1a1a;}
+.lj-lista-main .tel{font-size:12px;color:#8a8a8a;margin-top:2px;}
+.lj-lista-main .tel a{color:#0a6e4a;font-weight:600;text-decoration:none;}
+.lj-lista-side{display:flex;flex-direction:column;align-items:flex-end;gap:5px;flex-shrink:0;}
+.lj-dots-grande .lj-dot{width:12px;height:12px;}
+.lj-bottom-nav{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:480px;display:grid;grid-template-columns:repeat(4,1fr);background:#fff;border-top:1px solid #e6ece9;padding:6px 0 calc(6px + env(safe-area-inset-bottom));z-index:25;}
+.lj-bottom-nav button{background:none;border:none;margin:0;padding:4px 0;width:auto;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:#7a8a83;cursor:pointer;font-family:inherit;}
+.lj-bottom-nav button i{font-size:22px;}
+.lj-bottom-nav button.a{color:#0a6e4a;font-weight:700;}
+body.dark #app-jhon .lj-chip-f{background:#16211c;border-color:#20302a;color:#cfe3d8;}
+body.dark #app-jhon .lj-chip-f.on{background:#123527;border-color:#34C38F;color:#5fd9a6;}
+body.dark #app-jhon .lj-lista-row{border-bottom-color:#1c2b25;}
+body.dark #app-jhon .lj-lista-row:active{background:#16211c;}
+body.dark #app-jhon .lj-lista-main .nombre{color:#eaf3ee;}
+body.dark #app-jhon .lj-lista-main .tel{color:#8fa89c;}
+body.dark #app-jhon .lj-bottom-nav{background:#0f1814;border-top-color:#20302a;}
+body.dark #app-jhon .lj-bottom-nav button{color:#8fa89c;}
+body.dark #app-jhon .lj-bottom-nav button.a{color:#5fd9a6;}
 </style>
 </head>
 <body>
@@ -607,6 +636,12 @@ body.dark #app-jhon .fin-tipo-btn.activo-gasto{background:#2a1414;border-color:#
           <i class="ti ti-search"></i>
           <input type="text" id="lj-search-input" placeholder="Buscar por nombre o dirección..." oninput="ljRenderClients()">
         </div>
+        <div class="lj-filtros" id="lj-filtros">
+          <button class="lj-chip-f on" data-f="todos" onclick="ljSetFiltro('todos')">Todos</button>
+          <button class="lj-chip-f" data-f="mantener" onclick="ljSetFiltro('mantener')">Por mantener</button>
+          <button class="lj-chip-f" data-f="descuento" onclick="ljSetFiltro('descuento')">Con descuento</button>
+          <button class="lj-chip-f" data-f="instituciones" onclick="ljSetFiltro('instituciones')">Instituciones</button>
+        </div>
         <div class="lj-hint">Cada servicio realizado suma un sello a la tarjeta (2 sellos = descuento especial).</div>
         <div class="lj-table-head">
           <span>Cliente</span><span>Último servicio</span><span>Progreso tarjeta</span><span>Estado</span>
@@ -626,6 +661,12 @@ body.dark #app-jhon .fin-tipo-btn.activo-gasto{background:#2a1414;border-color:#
       <div id="lj-cal-day-panel"></div>
     </div>
     <button class="fab" onclick="ljAbrirSelectorTipoCliente()"><i class="ti ti-plus"></i></button>
+    <nav class="lj-bottom-nav" aria-label="Menú principal">
+      <button class="a" id="lj-nav-clientes" onclick="ljSetTab('clientes')"><i class="ti ti-users"></i>Clientes</button>
+      <button id="lj-nav-agenda" onclick="ljSetTab('agenda')"><i class="ti ti-calendar"></i>Agenda</button>
+      <button onclick="ljGoScreen('lj-screen-finanzas')"><i class="ti ti-cash"></i>Ingresos</button>
+      <button onclick="ljGoScreen('lj-screen-config')"><i class="ti ti-settings"></i>Ajustes</button>
+    </nav>
   </div>
 
   <!-- SELECTOR: CLIENTE NORMAL O ESPECIAL -->
@@ -1961,9 +2002,17 @@ function ljEliminarMovimiento(id){
   showToast('Movimiento eliminado');
 }
 
+let ljFiltro='todos';
+function ljSetFiltro(f){
+  ljFiltro=f;
+  document.querySelectorAll('#lj-filtros .lj-chip-f').forEach(b=>b.classList.toggle('on',b.dataset.f===f));
+  ljRenderClients();
+}
+
 function ljRenderClients(){
   const q=document.getElementById('lj-search-input').value.toLowerCase();
   const list=document.getElementById('lj-client-list');
+  const LJ_META_SELLOS = 2;
 
   // Clientes normales: se muestran igual que siempre.
   const normales=ljDb.clients.filter(c=>c.tipoCliente!=='especial');
@@ -1976,49 +2025,52 @@ function ljRenderClients(){
   });
   const instituciones=Object.values(institucionesMap);
 
-  const filteredNormales=normales.filter(c=>c.nombre.toLowerCase().includes(q)||(c.direccion||'').toLowerCase().includes(q));
-  const filteredInstituciones=instituciones.filter(i=>(i.institucionNombre||'').toLowerCase().includes(q)||(i.direccion||'').toLowerCase().includes(q));
-
-  if(!filteredNormales.length && !filteredInstituciones.length){ list.innerHTML=`<div class="empty-state"><i class="ti ti-users"></i><p>Sin resultados</p></div>`; return; }
-
-  const LJ_META_SELLOS = 2;
-  const htmlNormales=filteredNormales.map(c=>{
+  // Info de sellos por cliente (se usa para pintar y para el filtro "Con descuento")
+  const info=c=>{
     const visits=ljDb.visits.filter(v=>String(v.clientId)===String(c.id)).sort((a,b)=>new Date(a.fecha)-new Date(b.fecha));
     const visitsSello=visits.filter(v=>ljTipoUsaMantenimiento(v.tipo));
     const sellosLlenos = visitsSello.length>0 && visitsSello.length % LJ_META_SELLOS === 0 ? LJ_META_SELLOS : visitsSello.length % LJ_META_SELLOS;
-    const completa = visitsSello.length>0 && sellosLlenos===LJ_META_SELLOS;
+    return {visits, sellosLlenos, completa: visitsSello.length>0 && sellosLlenos===LJ_META_SELLOS};
+  };
+  const porMantener=c=>{
+    if(!c.proximoMantenimiento) return false;
+    const d=ljParseFechaSegura(c.proximoMantenimiento);
+    if(!d || isNaN(d)) return false;
+    const limite=new Date(); limite.setHours(0,0,0,0); limite.setDate(limite.getDate()+15);
+    return d<=limite;
+  };
+
+  let filteredNormales=normales.filter(c=>c.nombre.toLowerCase().includes(q)||(c.direccion||'').toLowerCase().includes(q)||String(c.telefono||'').includes(q));
+  let filteredInstituciones=instituciones.filter(i=>(i.institucionNombre||'').toLowerCase().includes(q)||(i.direccion||'').toLowerCase().includes(q));
+  if(ljFiltro==='mantener'){ filteredNormales=filteredNormales.filter(porMantener); filteredInstituciones=[]; }
+  else if(ljFiltro==='descuento'){ filteredNormales=filteredNormales.filter(c=>info(c).completa); filteredInstituciones=[]; }
+  else if(ljFiltro==='instituciones'){ filteredNormales=[]; }
+
+  if(!filteredNormales.length && !filteredInstituciones.length){ list.innerHTML=`<div class="empty-state"><i class="ti ti-users"></i><p>Sin resultados</p></div>`; return; }
+
+  const htmlNormales=filteredNormales.map(c=>{
+    const {sellosLlenos, completa}=info(c);
     let dots='';
     for(let i=0;i<LJ_META_SELLOS;i++){ dots+=`<span class="lj-dot${i<sellosLlenos?' filled':''}"></span>`; }
-    const ultima = visits[visits.length-1];
-    const servicioHtml = ultima
-      ? `${ultima.tipo||'Servicio'}${ultima.costoServicio?' - $'+parseFloat(ultima.costoServicio).toFixed(0):''}<div class="fecha">${ljFormatFecha(ultima.fecha)}</div>`
-      : `<span style="color:#bbb;">Sin servicios</span>`;
-    return `<div class="lj-table-row" onclick="ljOpenClient('${c.id}')">
-      <div class="lj-cell-cliente">
+    return `<div class="lj-lista-row" onclick="ljOpenClient('${c.id}')">
+      <div class="lj-lista-main">
         <div class="nombre">${c.nombre}</div>
-        <div class="tel">${c.telefono||'—'}</div>
+        <div class="tel">${ljFixTel(c.telefono)||'—'} · <a href="tarjeta_cliente_llama_a_jhon.html?id=${c.id}" target="_blank" onclick="event.stopPropagation()">Ver tarjeta</a></div>
       </div>
-      <div class="lj-cell-servicio">${servicioHtml}</div>
-      <div class="lj-cell-progreso">
-        <div class="lj-dots">${dots}</div>
-        <span class="lj-dots-frac">${sellosLlenos}/${LJ_META_SELLOS}</span>
-      </div>
-      <div>
-        <span class="lj-estado-badge${completa?' completa':''}">${completa?'Completa':'En progreso'}</span>
-        <a class="lj-tarjeta-link" href="tarjeta_cliente_llama_a_jhon.html?id=${c.id}" target="_blank" onclick="event.stopPropagation()">Ver tarjeta</a>
+      <div class="lj-lista-side">
+        <div class="lj-dots lj-dots-grande">${dots}</div>
+        <span class="lj-estado-badge${completa?' completa':''}">${completa?'Completa':sellosLlenos+'/'+LJ_META_SELLOS}</span>
       </div>
     </div>`;
   }).join('');
 
   const htmlInstituciones=filteredInstituciones.map(i=>{
-    return `<div class="lj-table-row" onclick="ljAbrirInstitucion('${i.institucionId}')">
-      <div class="lj-cell-cliente">
+    return `<div class="lj-lista-row" onclick="ljAbrirInstitucion('${i.institucionId}')">
+      <div class="lj-lista-main">
         <div class="nombre">${i.institucionNombre}</div>
-        <div class="tel">${i.direccion||'Sin dirección'}</div>
+        <div class="tel">${i.aires.length} aire${i.aires.length===1?'':'s'} · ${i.direccion||'Sin dirección'}</div>
       </div>
-      <div class="lj-cell-servicio">${i.aires.length} aire${i.aires.length===1?'':'s'} registrado${i.aires.length===1?'':'s'}</div>
-      <div class="lj-cell-progreso">—</div>
-      <div><span class="lj-estado-badge lj-inst-badge">Institución</span></div>
+      <div class="lj-lista-side"><span class="lj-estado-badge lj-inst-badge">Institución</span></div>
     </div>`;
   }).join('');
 
@@ -2943,6 +2995,9 @@ function ljSetTab(tab){
   const subtitle = document.getElementById('lj-header-subtitle');
   if(agendaBtn) agendaBtn.textContent = isClientes ? 'Agenda' : 'Clientes';
   if(subtitle) subtitle.textContent = isClientes ? 'Panel de clientes' : 'Agenda de servicios';
+  const nc=document.getElementById('lj-nav-clientes'), na=document.getElementById('lj-nav-agenda');
+  if(nc) nc.className = isClientes?'a':'';
+  if(na) na.className = !isClientes?'a':'';
   if(!isClientes) ljRenderCal();
 }
 
