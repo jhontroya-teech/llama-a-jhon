@@ -421,6 +421,10 @@ body.dark #app-jhon .lj-btn-call{background:transparent;color:#5fd9a6;border-col
 body.dark #app-jhon .lj-btn-card{background:#24352c;color:#cfe3d8;box-shadow:none;}
 body.dark #app-jhon .lj-bottom-nav{background:#111c16;}
 body.dark #app-jhon .lj-bottom-nav button.a{background:#1B7F46;color:#fff;}
+.lj-scroll-btn{position:fixed;right:max(30px,calc(50% - 185px));width:44px;height:44px;margin:0;padding:0;border-radius:50%;background:#fff;color:#1B7F46;border:1.5px solid #1B7F46;box-shadow:0 3px 0 #C3D8CB;display:flex;align-items:center;justify-content:center;font-size:24px;cursor:pointer;z-index:21;transition:opacity .2s;}
+.lj-scroll-btn:active{transform:translateY(2px);box-shadow:0 1px 0 #C3D8CB;}
+.lj-scroll-btn.off{opacity:0;pointer-events:none;}
+body.dark #app-jhon .lj-scroll-btn{background:#16221c;color:#5fd9a6;border-color:#5fd9a6;box-shadow:none;}
 </style>
 </head>
 <body>
@@ -687,6 +691,8 @@ body.dark #app-jhon .lj-bottom-nav button.a{background:#1B7F46;color:#fff;}
       <div id="lj-cal-day-panel"></div>
     </div>
     <button class="fab" onclick="ljAbrirSelectorTipoCliente()"><i class="ti ti-plus"></i></button>
+    <button class="lj-scroll-btn" id="lj-scroll-down" style="bottom:12.6rem;" onclick="ljScrollA('fin')" aria-label="Ir al final de la lista"><i class="ti ti-chevron-down"></i></button>
+    <button class="lj-scroll-btn" id="lj-scroll-up" style="bottom:15.6rem;" onclick="ljScrollA('inicio')" aria-label="Ir al inicio de la lista"><i class="ti ti-chevron-up"></i></button>
     <nav class="lj-bottom-nav" aria-label="Menú principal">
       <button class="a" id="lj-nav-clientes" onclick="ljSetTab('clientes')"><i class="ti ti-users"></i>Clientes</button>
       <button id="lj-nav-agenda" onclick="ljSetTab('agenda')"><i class="ti ti-calendar"></i>Agenda</button>
@@ -2102,6 +2108,7 @@ function ljRenderClients(){
   }).join('');
 
   list.innerHTML = htmlInstituciones + htmlNormales;
+  setTimeout(ljScrollBtnsUpdate,50);
 }
 
 // Botones de acción de cada cliente en la lista: WhatsApp, Llamar y Tarjeta.
@@ -2117,6 +2124,22 @@ function ljBotonesCliente(c){
   h+=`<a class="lj-btn-acc lj-btn-card" href="tarjeta_cliente_llama_a_jhon.html?id=${c.id}" target="_blank" ${stop}><i class="ti ti-credit-card"></i>Tarjeta</a>`;
   return h;
 }
+
+// Botones para ir al inicio / final de la lista de clientes.
+function ljScrollA(donde){
+  const y = donde==='fin' ? document.documentElement.scrollHeight : 0;
+  window.scrollTo({top:y, behavior:'smooth'});
+}
+function ljScrollBtnsUpdate(){
+  const up=document.getElementById('lj-scroll-up'), dn=document.getElementById('lj-scroll-down');
+  if(!up||!dn) return;
+  const y=window.scrollY||document.documentElement.scrollTop||0;
+  const max=document.documentElement.scrollHeight-window.innerHeight;
+  up.classList.toggle('off', y<250);
+  dn.classList.toggle('off', max<400 || y>max-120);
+}
+window.addEventListener('scroll', ljScrollBtnsUpdate, {passive:true});
+window.addEventListener('resize', ljScrollBtnsUpdate);
 
 function ljAbrirInstitucion(institucionId){
   ljCurrentInstitucionId=institucionId;
