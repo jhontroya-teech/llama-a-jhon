@@ -796,8 +796,10 @@ body.dark #app-jhon .fin-tipo-btn.activo-gasto{background:#2a1414;border-color:#
     <button class="clear-sig" onclick="ljClearSig()"><i class="ti ti-trash"></i> Limpiar firma</button>
     <button class="btn-primary" id="lj-btn-guardar-visita" onclick="ljSaveVisit()" style="margin-top:1rem">Guardar visita</button>
     <div id="lj-post-save-btns" style="display:none;">
-      <button class="btn-pdf-jhon" onclick="ljGenerarPDF()"><i class="ti ti-file-type-pdf"></i> Compartir PDF</button>
-      <button class="btn-primary" style="background:#25D366;margin-top:8px;" onclick="ljCompartirTarjetaWhatsapp()"><i class="ti ti-brand-whatsapp"></i> Enviar tarjeta por WhatsApp</button>
+      <button class="btn-pdf-jhon" onclick="ljVerPDF()"><i class="ti ti-eye"></i> Ver PDF</button>
+      <button class="btn-primary" style="background:#25D366;margin-top:8px;" onclick="ljCompartirTarjetaWhatsapp()"><i class="ti ti-brand-whatsapp"></i> Compartir tarjeta por WhatsApp</button>
+      <button class="btn-primary" style="background:#128C7E;color:#fff;margin-top:8px;" onclick="ljCompartirPDFWhatsapp()"><i class="ti ti-brand-whatsapp"></i> Compartir PDF por WhatsApp</button>
+      <button class="btn-pdf-jhon" style="margin-top:8px;" onclick="ljGenerarPDF()"><i class="ti ti-file-type-pdf"></i> Descargar PDF</button>
       <button class="btn-home-shared" onclick="ljGoScreen('lj-screen-home')"><i class="ti ti-home"></i> Inicio</button>
     </div>
     <button class="btn-secondary" id="lj-btn-cancelar" onclick="ljGoScreen('lj-screen-client-detail')" style="margin-top:8px;">Cancelar</button>
@@ -1654,6 +1656,7 @@ teUpdateStats(); teRenderClients();
 // ══════════════════════════════════════════════════════════
 const LJ_SHEET_URL = "https://script.google.com/macros/s/AKfycbwkcc37gOiRP0R0F3wJiehCNVzBRpT76q9CA6kJ-LXq2chr0gck6HqMrMR62xr3UhK3zw/exec";
 let ljDb = JSON.parse(localStorage.getItem('lj_db') || '{"clients":[],"visits":[],"movements":[]}');
+let ljPdfPromise=null;
 let ljCurrentClientId=null, ljCurrentVisitId=null, ljEditingClientId=null, ljEditingVisitId=null;
 let ljVisitPhotos=[], ljSigCtx, ljSigDrawing=false, ljSigHasContent=false;
 let ljFinTipoActual='Ingreso';
@@ -2033,7 +2036,7 @@ function ljRenderClientDetail(){
     <div class="detail-row"><span class="detail-label">Ubicación</span><span class="detail-value">${c.ubicacion||'—'}</span></div>` : '';
   document.getElementById('lj-client-detail-info').innerHTML=`
     ${filasEspecial}
-    <div class="detail-row"><span class="detail-label">Teléfono</span><span class="detail-value">${c.telefono||'—'}</span></div>
+    <div class="detail-row"><span class="detail-label">Teléfono</span><span class="detail-value">${ljFixTel(c.telefono)||'—'}</span></div>
     <div class="detail-row"><span class="detail-label">Dirección</span><span class="detail-value">${c.direccion||'—'}</span></div>
     <div class="detail-row"><span class="detail-label">Tipo</span><span class="detail-value">${c.tipo||'—'}</span></div>
     <div class="detail-row"><span class="detail-label">Marca</span><span class="detail-value">${c.marca||'—'}</span></div>
@@ -2071,7 +2074,7 @@ function ljEditClient(){
   ljEditingClientId=c.id;
   document.getElementById('lj-new-client-title').textContent="Editar cliente";
   document.getElementById('lj-c-nombre').value=c.nombre;
-  document.getElementById('lj-c-telefono').value=c.telefono||'';
+  document.getElementById('lj-c-telefono').value=ljFixTel(c.telefono);
   document.getElementById('lj-c-direccion').value=c.direccion||'';
   document.getElementById('lj-c-tipo').value=c.tipo||'';
   document.getElementById('lj-c-marca').value=c.marca||'';
@@ -2541,7 +2544,7 @@ function ljSaveVisit(){
     document.getElementById('lj-post-save-btns').style.display='block';
     document.getElementById('lj-btn-cancelar').style.display='none';
     showToast(firmaFallo ? '✅ Visita guardada (sin firma, no se pudo capturar)' : '✅ Visita guardada');
-    ljAutoGenerarYSubirPDF(visitId);
+    ljPdfPromise = ljAutoGenerarYSubirPDF(visitId);
   }catch(err){
     console.error('LJ guardar visita error:', err);
     btnG.disabled=false; btnG.textContent='Guardar visita';
@@ -2662,12 +2665,49 @@ async function ljAutoGenerarYSubirPDF(visitId){
 }
 
 // Normaliza un teléfono de Ecuador (09xxxxxxxx) al formato internacional que espera wa.me (593xxxxxxxxx)
+function ljFixTel(t){ t=String(t==null?'':t).trim(); return /^9\d{8}$/.test(t)?'0'+t:t; }
+
 function ljPhoneToWhatsapp(tel){
   let digits = String(tel||'').replace(/\D/g,'');
   if(!digits) return '';
   if(digits.startsWith('0')) digits = '593'+digits.slice(1);
   else if(!digits.startsWith('593')) digits = '593'+digits;
   return digits;
+}
+
+// Abre WhatsApp; si el navegador bloquea la ventana (pasa después de un await), navega en la misma pestaña.
+function ljAbrirWhatsapp(url){
+  const w = window.open(url, '_blank');
+  if(!w) window.location.href = url;
+}
+
+// Ver PDF: usa el de Drive si ya subió; si no, lo genera al momento y lo abre.
+function ljVerPDF(){
+  const v=ljDb.visits.find(x=>String(x.id)===String(ljCurrentVisitId));
+  const c=ljDb.clients.find(x=>String(x.id)===String(ljCurrentClientId));
+  if(!v||!c){ showToast('No se encontró la visita'); return; }
+  if(v.link_reporte){ window.open(v.link_reporte,'_blank'); return; }
+  try{
+    const pdf=ljBuildPDF(v,c);
+    window.open(pdf.output('bloburl'),'_blank');
+  }catch(err){
+    showToast('⚠️ No se pudo generar el PDF: '+(err&&err.message?err.message:'ver consola'));
+  }
+}
+
+// Compartir PDF por WhatsApp: manda el link del reporte (Drive) al número del cliente.
+async function ljCompartirPDFWhatsapp(){
+  const v=ljDb.visits.find(x=>String(x.id)===String(ljCurrentVisitId));
+  const c=ljDb.clients.find(x=>String(x.id)===String(ljCurrentClientId));
+  if(!v||!c){ showToast('No se encontró la visita'); return; }
+  if(!v.link_reporte && ljPdfPromise){
+    showToast('Esperando a que el PDF termine de subir a Drive...');
+    try{ await ljPdfPromise; }catch(e){}
+  }
+  if(!v.link_reporte){ showToast('⚠️ El PDF aún no está en Drive. Espera unos segundos e inténtalo de nuevo.'); return; }
+  const mensaje = `Hola ${c.nombre}! Aquí está el reporte de tu servicio de *Llama a Jhon* 📄\n${v.link_reporte}`;
+  const numero = ljPhoneToWhatsapp(c.telefono);
+  ljAbrirWhatsapp((numero ? `https://wa.me/${numero}` : `https://wa.me/`) + `?text=${encodeURIComponent(mensaje)}`);
 }
 
 // Igual que Nakory: después de guardar el servicio, arma el link directo
