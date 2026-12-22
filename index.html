@@ -425,6 +425,26 @@ body.dark #app-jhon .lj-bottom-nav button.a{background:#1B7F46;color:#fff;}
 .lj-scroll-btn:active{transform:translateY(2px);box-shadow:0 1px 0 #C3D8CB;}
 .lj-scroll-btn.off{opacity:0;pointer-events:none;}
 body.dark #app-jhon .lj-scroll-btn{background:#16221c;color:#5fd9a6;border-color:#5fd9a6;box-shadow:none;}
+.lj-srv-entry{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 12px;padding:12px 14px;background:#fff;color:#14231A;border:1.5px solid #1B7F46;border-radius:16px;box-shadow:0 3px 0 #C3D8CB;font-family:inherit;text-align:left;cursor:pointer;}
+.lj-srv-entry>i:first-child{font-size:24px;color:#1B7F46;}
+.lj-srv-entry>span{flex:1;font-size:15px;font-weight:700;display:flex;flex-direction:column;gap:2px;}
+.lj-srv-entry small{font-size:12px;font-weight:500;color:#51635A;}
+.lj-srv-entry>i:last-child{font-size:18px;color:#1B7F46;}
+.lj-srv-entry:active{transform:translateY(2px);box-shadow:0 1px 0 #C3D8CB;}
+.lj-srv-resumen{font-size:13px;color:#51635A;margin:2px 2px 10px;font-weight:600;}
+.lj-srv-dia{font-size:12px;font-weight:700;color:#1B7F46;text-transform:uppercase;letter-spacing:.04em;margin:14px 2px 6px;}
+.lj-srv-item{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #D3E3D9;border-radius:16px;box-shadow:0 2px 0 #CFE0D5;padding:12px 12px 12px 14px;margin-bottom:10px;cursor:pointer;}
+.lj-srv-item .m{flex:1;min-width:0;}
+.lj-srv-item .n{font-weight:700;font-size:14.5px;color:#14231A;}
+.lj-srv-item .s{font-size:12.5px;color:#51635A;margin-top:2px;}
+.lj-srv-pdf{flex-shrink:0;display:flex;align-items:center;gap:6px;margin:0;width:auto;padding:9px 14px;border:0;border-radius:999px;background:#1B7F46;color:#fff;font-size:13px;font-weight:700;box-shadow:0 3px 0 #115C31;font-family:inherit;cursor:pointer;}
+.lj-srv-pdf.sin{background:#fff;color:#1B7F46;border:1.5px solid #1B7F46;box-shadow:0 3px 0 #C3D8CB;}
+.lj-srv-pdf i{font-size:17px;}
+body.dark #app-jhon .lj-srv-entry{background:#16221c;color:#eaf3ee;box-shadow:none;border-color:#5fd9a6;}
+body.dark #app-jhon .lj-srv-entry small,body.dark #app-jhon .lj-srv-resumen,body.dark #app-jhon .lj-srv-item .s{color:#9db3a6;}
+body.dark #app-jhon .lj-srv-item{background:#16221c;border-color:#24352c;box-shadow:none;}
+body.dark #app-jhon .lj-srv-item .n{color:#eaf3ee;}
+body.dark #app-jhon .lj-srv-pdf.sin{background:transparent;color:#5fd9a6;border-color:#5fd9a6;box-shadow:none;}
 </style>
 </head>
 <body>
@@ -662,6 +682,7 @@ body.dark #app-jhon .lj-scroll-btn{background:#16221c;color:#5fd9a6;border-color
           <div class="stat-card"><div class="stat-num" id="lj-total-clients">0</div><div class="stat-label">Clientes</div></div>
           <div class="stat-card"><div class="stat-num" id="lj-total-visits">0</div><div class="stat-label">Visitas</div></div>
         </div>
+        <button class="lj-srv-entry" onclick="ljGoScreen('lj-screen-servicios')"><i class="ti ti-checklist"></i><span>Servicios realizados<small>Mira a quién le hiciste mantenimiento y abre su PDF</small></span><i class="ti ti-chevron-right"></i></button>
         <div class="search-wrap">
           <i class="ti ti-search"></i>
           <input type="text" id="lj-search-input" placeholder="Buscar por nombre o dirección..." oninput="ljRenderClients()">
@@ -962,6 +983,24 @@ body.dark #app-jhon .lj-scroll-btn{background:#16221c;color:#5fd9a6;border-color
   </div>
 
   <!-- INGRESOS Y GASTOS -->
+  <div id="lj-screen-servicios" class="screen">
+    <div class="header">
+      <button class="back-btn" onclick="ljGoScreen('lj-screen-home')"><i class="ti ti-arrow-left"></i></button>
+      <h1>Servicios realizados</h1>
+      <button class="lj-header-action-btn" onclick="ljFetchData()" title="Actualizar"><i class="ti ti-refresh"></i></button>
+    </div>
+    <div class="lj-filtros" id="lj-srv-chips">
+      <button class="lj-chip-f" data-r="hoy" onclick="ljSrvSet('hoy')">Hoy</button>
+      <button class="lj-chip-f on" data-r="ayer" onclick="ljSrvSet('ayer')">Ayer</button>
+      <button class="lj-chip-f" data-r="7" onclick="ljSrvSet('7')">7 días</button>
+      <button class="lj-chip-f" data-r="mes" onclick="ljSrvSet('mes')">Este mes</button>
+      <button class="lj-chip-f" data-r="fecha" onclick="ljSrvSet('fecha')">Elegir fecha</button>
+    </div>
+    <input type="date" id="lj-srv-fecha" style="display:none;margin:4px 0 8px;" onchange="ljSrvRender()">
+    <div id="lj-srv-resumen" class="lj-srv-resumen"></div>
+    <div id="lj-srv-lista"></div>
+  </div>
+
   <div id="lj-screen-finanzas" class="screen">
     <div class="header">
       <button class="back-btn" onclick="ljGoScreen('lj-screen-home')"><i class="ti ti-arrow-left"></i></button>
@@ -1817,7 +1856,7 @@ function ljFetchData(){
 
         ljDb = { clients: serverClients, visits: mergedVisits, movements: data.movements || [], promociones: data.promociones || [] };
         ljSaveDb();
-        ljRenderClients();
+        ljRenderClients(); try{ if(document.getElementById('lj-screen-servicios').classList.contains('active')) ljSrvRender(); }catch(e){}
         ljRenderAlertBell();
         if(document.getElementById('lj-screen-finanzas').classList.contains('active')) ljRenderFinanzas();
         if(ind) ind.innerHTML=`<i class="ti ti-cloud-check" style="color:#0a6e4a"></i> Sincronizado con Excel`;
@@ -1907,6 +1946,7 @@ function ljGoScreen(id){
   if(id==='lj-screen-config') ljCargarConfig();
   if(id==='lj-screen-institucion-aires') ljRenderInstitucionAires();
   if(id==='lj-screen-finanzas'){ ljFinFecha=new Date(); ljRenderFinanzas(); }
+  if(id==='lj-screen-servicios'){ ljSrvSet(ljSrvRango); }
   if(id==='lj-screen-promocion') ljInitPromoScreen();
   ljActualizarBotonAtras();
 }
@@ -2140,6 +2180,65 @@ function ljScrollBtnsUpdate(){
 }
 window.addEventListener('scroll', ljScrollBtnsUpdate, {passive:true});
 window.addEventListener('resize', ljScrollBtnsUpdate);
+
+// ── Servicios realizados: a quién le hice mantenimiento, con su PDF al lado ──
+let ljSrvRango='ayer';
+function ljSrvSet(r){
+  ljSrvRango=r;
+  document.querySelectorAll('#lj-srv-chips .lj-chip-f').forEach(b=>b.classList.toggle('on',b.dataset.r===r));
+  const f=document.getElementById('lj-srv-fecha');
+  f.style.display = r==='fecha' ? 'block' : 'none';
+  if(r==='fecha' && !f.value){ f.value=ljSrvIso(new Date()); }
+  ljSrvRender();
+}
+function ljSrvIso(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function ljSrvRender(){
+  const lista=document.getElementById('lj-srv-lista'); if(!lista) return;
+  const hoy=new Date(); hoy.setHours(0,0,0,0);
+  let desde=new Date(hoy), hasta=new Date(hoy);
+  if(ljSrvRango==='ayer'){ desde.setDate(desde.getDate()-1); hasta=new Date(desde); }
+  else if(ljSrvRango==='7'){ desde.setDate(desde.getDate()-6); }
+  else if(ljSrvRango==='mes'){ desde=new Date(hoy.getFullYear(),hoy.getMonth(),1); }
+  else if(ljSrvRango==='fecha'){
+    const v=document.getElementById('lj-srv-fecha').value;
+    if(v){ desde=ljParseFechaSegura(v); desde.setHours(0,0,0,0); hasta=new Date(desde); }
+  }
+  const t0=desde.getTime(), t1=hasta.getTime();
+  const visitas=(ljDb.visits||[]).filter(v=>{
+    if(!v.fecha) return false;
+    const d=ljParseFechaSegura(v.fecha); d.setHours(0,0,0,0);
+    return d.getTime()>=t0 && d.getTime()<=t1;
+  }).sort((a,b)=>String(b.fecha).localeCompare(String(a.fecha)));
+  const res=document.getElementById('lj-srv-resumen');
+  if(!visitas.length){
+    res.textContent='';
+    lista.innerHTML='<div class="empty-state"><i class="ti ti-checklist"></i><p>No hay servicios en este período</p></div>';
+    return;
+  }
+  const clientes=new Set(visitas.map(v=>String(v.clientId))).size;
+  res.textContent=visitas.length+' servicio'+(visitas.length===1?'':'s')+' · '+clientes+' cliente'+(clientes===1?'':'s');
+  const multi = t0!==t1;
+  let ultimoDia='', html='';
+  visitas.forEach(v=>{
+    const c=ljDb.clients.find(x=>String(x.id)===String(v.clientId));
+    const nombre=c?c.nombre:'Cliente eliminado';
+    const dia=String(v.fecha).split('T')[0];
+    if(multi && dia!==ultimoDia){ html+=`<div class="lj-srv-dia">${ljFormatFecha(dia)}</div>`; ultimoDia=dia; }
+    const tiene=!!v.link_reporte;
+    html+=`<div class="lj-srv-item" onclick="ljOpenClient('${v.clientId}')">
+      <div class="m"><div class="n">${nombre}</div><div class="s">${v.tipo||'Servicio'}${multi?'':' · '+ljFormatFecha(dia)}</div></div>
+      <button class="lj-srv-pdf${tiene?'':' sin'}" onclick="event.stopPropagation();ljPdfDeVisita('${v.id}')" aria-label="Abrir PDF"><i class="ti ti-file-type-pdf"></i>PDF</button>
+    </div>`;
+  });
+  lista.innerHTML=html;
+}
+// Abre el PDF de una visita: el de Drive si ya existe, si no lo genera al momento.
+function ljPdfDeVisita(visitId){
+  const v=ljDb.visits.find(x=>String(x.id)===String(visitId));
+  if(!v){ showToast('No se encontró el servicio'); return; }
+  ljCurrentVisitId=v.id; ljCurrentClientId=v.clientId;
+  ljVerPDF();
+}
 
 function ljAbrirInstitucion(institucionId){
   ljCurrentInstitucionId=institucionId;
